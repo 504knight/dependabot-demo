@@ -13,8 +13,9 @@ This is the hands-on repo for an internal walkthrough of GitHub Dependabot: aler
 2. Choose **your personal account** as the owner.
 3. Check **Include all branches**. You need the checkpoint branches below.
 4. Create the repository.
+5. Open the **Actions** tab of your copy and confirm the first **CI** run passes.
 
-Then turn on Dependabot in **your copy**: **Settings** → **Advanced Security** (under "Security and quality" in the sidebar) → **Dependabot alerts** → **Enable**. Leave the other Dependabot settings alone until the session gets to them.
+Don't turn on any Dependabot settings yet. The [lab guide](LAB.md) turns them on one at a time, starting with alerts in section 2.
 
 ## What's in here
 
