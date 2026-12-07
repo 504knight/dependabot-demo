@@ -7,7 +7,7 @@ This guide follows the live session section for section. Use it to follow along,
 
 Everything happens in **your own copy** of this repo, in the GitHub web UI. You don't need to run anything locally.
 
-The numbers in this guide (alert counts, versions, pull requests) come from a full run on November 16, 2026. New advisories and releases appear all the time, so yours may differ slightly.
+The numbers in this guide (alert counts, versions, pull requests) come from runs in November and December 2026. New advisories and releases are published all the time, so expect yours to differ, and alert counts to be higher.
 
 ## Contents
 
@@ -55,6 +55,8 @@ Nothing to do in this section.
 
 Dependencies drift. Every week you don't update, the gap to the current versions grows, and upgrades get harder and riskier. Meanwhile, new vulnerabilities are published against versions you already run. A project that was clean when it shipped can have dozens of known vulnerabilities a year later without a single commit.
 
+This repo shows it. When it was built in November 2026, its dependencies had 24 published advisories. By December 7 they had 50, and nobody had changed a line.
+
 Dependabot covers three jobs, and they're separate features:
 
 | Feature              | What it does                                                                       | Configured in            |
@@ -83,19 +85,21 @@ This repo is set up to show all three. It pins six dependencies at vulnerable ve
 
 ### What you should see
 
-About **34 alerts**, covering **24 distinct advisories**:
+About **60 alerts**, covering about **50 distinct advisories** (as of December 7, 2026):
 
-| Package                     | Advisories | Why it's here                                 |
-| --------------------------- | ---------- | --------------------------------------------- |
-| `fast-xml-parser`           | 7          | Transitive, through `@aws-sdk/client-s3`      |
-| `mysql2`                    | 6          | Direct, includes the critical ones            |
-| `postcss`                   | 4          | Transitive, through `next`                    |
-| `zod`                       | 2          | Direct                                        |
-| `knex`                      | 1          | Direct                                        |
-| `luxon`                     | 1          | Direct                                        |
-| `uuid`                      | 1          | Transitive, through the AWS SDK               |
-| `minimatch`                 | 1          | Transitive, through tooling and `aws-cdk-lib` |
-| `actions/download-artifact` | 1          | A GitHub Actions dependency in `ci.yml`       |
+| Package                     | Advisories | Why it's here                                        |
+| --------------------------- | ---------- | ---------------------------------------------------- |
+| `tar`                       | 21         | Transitive, through `node-gyp` (see the notes below) |
+| `fast-xml-parser`           | 8          | Transitive, through `@aws-sdk/client-s3`             |
+| `mysql2`                    | 6          | Direct, includes the critical ones                   |
+| `postcss`                   | 4          | Transitive, through `next`                           |
+| `cross-spawn`               | 3          | Transitive, through `eslint`                         |
+| `zod`                       | 2          | Direct                                               |
+| `minimatch`                 | 2          | Transitive, through `typescript-eslint`              |
+| `knex`                      | 1          | Direct                                               |
+| `luxon`                     | 1          | Direct                                               |
+| `uuid`                      | 1          | Transitive, through the AWS SDK                      |
+| `actions/download-artifact` | 1          | A GitHub Actions dependency in `ci.yml`              |
 
 ### Why some alerts appear twice
 
@@ -107,6 +111,7 @@ It's one vulnerability and one fix. In section 3 you'll see a single pull reques
 
 - Alerts come from the dependency graph. `dependabot.yml` has no effect on them.
 - GitHub Actions alerts only fire for actions referenced by a version tag such as `@v4.1.2`, not by a commit SHA.
+- The `tar` alerts come from `node-gyp`, which Yarn adds to the lockfile for `fsevents`, a macOS-only optional dependency of Vite and tsx. Nothing in this repo runs it, but it's in the lockfile, so it counts. That's typical of transitive alerts: you often have to trace them to find out whether they matter.
 
 ## 3. Dependabot security updates
 
@@ -141,8 +146,8 @@ It's one vulnerability and one fix. In section 3 you'll see a single pull reques
   | `luxon`                     | 3.2.0 → 3.2.1  |
   | `actions/download-artifact` | 4.1.2 → 4.1.3  |
 
-- **About 13 alerts left** after merging. Each merge closed both the `yarn.lock` and the `portal/package.json` alert.
-- **Failed Dependabot runs** in the Actions tab for fast-xml-parser, postcss, uuid and minimatch. That's expected, and explained below.
+- **About 39 alerts left** after merging, all transitive. Each merge closed both the `yarn.lock` and the `portal/package.json` alert.
+- **Failed Dependabot runs** in the Actions tab for tar, fast-xml-parser, postcss, uuid and minimatch. That's expected, and explained below.
 
 ### What to notice
 
@@ -151,20 +156,21 @@ It's one vulnerability and one fix. In section 3 you'll see a single pull reques
 - **The compatibility score says "unknown."** That score is the share of CI runs that passed in other public repos making the same version jump. These jumps are too unusual to have data. Your own CI checks are the signal that counts.
 - **Dependabot only rebases on conflict.** It won't update a pull request that's merely behind `main`. Avoid GitHub's **Update branch** button and don't push to a Dependabot branch: once you edit a pull request, Dependabot stops maintaining it.
 
-### Why four alerts can't be fixed automatically
+### Why some alerts can't be fixed automatically
 
-The remaining alerts are all transitive, and a parent package pins the vulnerable version:
+The remaining alerts are all transitive, and a parent package holds the vulnerable version back:
 
-| Package           | Held back by                                   |
-| ----------------- | ---------------------------------------------- |
-| `fast-xml-parser` | `@aws-sdk/core` 3.840.0 requires exactly 4.4.1 |
-| `uuid`            | The same old AWS SDK                           |
-| `postcss`         | `next` 15 requires exactly 8.4.31              |
-| `minimatch`       | `aws-cdk-lib` and `typescript-eslint`          |
+| Package           | Held back by                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| `tar`             | `node-gyp` requires tar 7. The fixes are in tar 8, and no `node-gyp` release allows it yet. |
+| `fast-xml-parser` | `@aws-sdk/core` 3.840.0 requires exactly 4.4.1                                              |
+| `uuid`            | The same old AWS SDK                                                                        |
+| `postcss`         | `next` 15 requires exactly 8.4.31                                                           |
+| `minimatch`       | `typescript-eslint` requires minimatch 10. The fix is in 11.                                |
 
 With Yarn, Dependabot won't upgrade the parent to reach a safe version of the child. It reports **update not possible** and names the conflicting dependency. Open one of the failed runs in the Actions tab to see the message.
 
-The fix is to upgrade the parent yourself, or let version updates do it. You'll see that happen for the AWS SDK in section 4.
+The fix is to upgrade the parent yourself, or let version updates do it. You'll see that happen for the AWS SDK in section 4. Sometimes, as with `tar`, there's no fixed parent yet, and the alert stays open until there is.
 
 ## 4. Version updates and dependabot.yml
 
@@ -186,22 +192,22 @@ Security updates only react to vulnerabilities. Version updates are driven by a 
 
 ### What you should see
 
-**Twelve pull requests:** ten for npm, one for GitHub Actions and one for Docker.
+**About twelve pull requests:** ten for npm (the limit, explained below), one for GitHub Actions and one for Docker. The exact versions depend on what's been released by the time you run this.
 
-| Pull request                     | Contents                                                      | CI             |
-| -------------------------------- | ------------------------------------------------------------- | -------------- |
-| `aws-sdk` group                  | `@aws-sdk/client-s3` 3.840.0 → 3.1167.0                       | Passes         |
-| `aws-cdk` group                  | `aws-cdk-lib` 2.270.0 → 2.276.0                               | Passes         |
-| `mui` group                      | 4 updates: MUI and Emotion                                    | Passes         |
-| `react-core` group               | 4 updates: React and its types                                | Passes         |
-| `testing` group                  | `vitest` 5.0.3 → 5.1.0                                        | Passes         |
-| `typescript-tooling` group       | `prettier` 3.8.0 → 3.10.0                                     | Passes         |
-| `production-dependencies` group  | 3 updates: luxon, mysql2, zod                                 | Passes         |
-| `nextjs-major` group             | `next` and `eslint-config-next` 15 → 16                       | **Lint fails** |
-| `typescript-tooling-major` group | `eslint` and `@eslint/js` 9 → 10                              | **Lint fails** |
-| `knex`                           | 2.4.0 → 3.3.0, a major with no group                          | Passes         |
-| `github-actions` group           | 5 actions, across the workflow and the local composite action | Passes         |
-| Docker                           | `node` 22.12-alpine → 22.23-alpine                            | Passes         |
+| Pull request                     | Contents                                               | CI             |
+| -------------------------------- | ------------------------------------------------------ | -------------- |
+| `aws-sdk` group                  | `@aws-sdk/client-s3` 3.840.0 → the latest 3.x          | Passes         |
+| `aws-cdk` group                  | `aws-cdk-lib` minor update                             | Passes         |
+| `mui` group                      | 4 updates: MUI and Emotion                             | Passes         |
+| `react-core` group               | 4 updates: React and its types                         | Passes         |
+| `testing` group                  | `vitest` minor update                                  | Passes         |
+| `typescript-tooling` group       | Tooling minor updates, such as Prettier                | Passes         |
+| `production-dependencies` group  | 3 updates: luxon, mysql2, zod                          | Passes         |
+| `nextjs-major` group             | `next` and `eslint-config-next` 15 → 16                | **Lint fails** |
+| `typescript-tooling-major` group | `eslint` and `@eslint/js` 9 → 10                       | **Lint fails** |
+| `knex`                           | 2.4.0 → 3.x, a major with no group                     | Passes         |
+| `github-actions` group           | Actions in the workflow and the local composite action | Passes         |
+| Docker                           | `node` 22.12-alpine → the latest Node 22               | Passes         |
 
 The npm run itself is marked **failed** in **Recent update jobs**, even though it opened its pull requests. That's the TypeScript update, explained below.
 
@@ -282,7 +288,7 @@ ignore:
       - 'version-update:semver-major'
 ```
 
-Node major upgrades touch the Dockerfile, `.nvmrc` and CI together, so they're planned by hand. The Docker entry ignores `node` majors for the same reason, which is why you get 22.12 → 22.23 and not a jump to a newer major.
+Node major upgrades touch the Dockerfile, `.nvmrc` and CI together, so they're planned by hand. The Docker entry ignores `node` majors for the same reason, which is why you get a newer Node 22 and not a jump to a newer major.
 
 **The security-patches group**
 
@@ -296,7 +302,7 @@ security-patches:
     - 'minor'
 ```
 
-This one groups **security** updates. With it, the four small fixes from section 3 would have arrived as one pull request. The zod fix is a major, so it would still be separate.
+This one groups **security** updates. With it, the small npm fixes from section 3 (mysql2, knex and luxon) would have arrived as one pull request. The zod fix is a major, so it would still be separate.
 
 **GitHub Actions and Docker**
 
@@ -431,10 +437,10 @@ Auto-merge is only as safe as your checks. Section 4 showed why: the Next 16 and
 ## Troubleshooting
 
 **No security pull request appeared for an alert.**
-Open the alert and click **Create Dependabot security update**. If the alert shows an error instead, the fix needs a parent upgrade. See [Why four alerts can't be fixed automatically](#why-four-alerts-cant-be-fixed-automatically).
+Open the alert and click **Create Dependabot security update**. If the alert shows an error instead, the fix needs a parent upgrade. See [Why some alerts can't be fixed automatically](#why-some-alerts-cant-be-fixed-automatically).
 
 **A Dependabot run is marked failed.**
-Open it from the **Actions** tab, or from **Insights** → **Dependency graph** → **Dependabot** → **Recent update jobs** → **view logs**. The table at the end of the log names the dependency and the reason. In this repo, failures for fast-xml-parser, postcss, uuid, minimatch and TypeScript are expected.
+Open it from the **Actions** tab, or from **Insights** → **Dependency graph** → **Dependabot** → **Recent update jobs** → **view logs**. The table at the end of the log names the dependency and the reason. In this repo, failures for tar, fast-xml-parser, postcss, uuid, minimatch and TypeScript are expected.
 
 **"Dependabot could not read a required secret."**
 `dependabot.yml` names a secret that doesn't exist under **Settings** → **Secrets and variables** → **Dependabot**. Add it, then click **Check for updates**.
