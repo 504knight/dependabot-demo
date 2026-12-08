@@ -107,6 +107,8 @@ Alerts are tracked per manifest file. This repo is a Yarn workspace, so the port
 
 It's one vulnerability and one fix. In section 3 you'll see a single pull request close both alerts.
 
+Only a `package.json` with no lockfile in its own folder counts separately. The root `package.json` sits next to `yarn.lock`, so the CDK and tooling alerts appear once. Separate lockfiles per package would avoid these repeats, but anything the packages share would then be counted once per lockfile, transitive dependencies included. Which layout gives fewer alerts depends on how much your packages share.
+
 ### Notes
 
 - Alerts come from the dependency graph. `dependabot.yml` has no effect on them.
