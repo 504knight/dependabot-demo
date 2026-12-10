@@ -375,7 +375,9 @@ The secret values in this section are placeholders. Type anything, such as `demo
 2. Back on the pull request, re-run the failed job.
 3. It **passes**. A re-run of a Dependabot-triggered run still uses Dependabot's secrets.
 
-### Part C: a private registry
+### Part C (self-paced): a private registry
+
+The live session skips this part. Do it afterwards if your project installs packages from a private registry.
 
 Dependabot needs credentials to read packages from a private registry, and those credentials are also Dependabot secrets.
 
