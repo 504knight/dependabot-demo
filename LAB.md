@@ -82,6 +82,7 @@ This repo is set up to show all three. It pins six dependencies at vulnerable ve
    - the **manifest** the alert belongs to (`yarn.lock` or `portal/package.json`)
 5. Open a **fast-xml-parser** alert. Nothing in this repo lists that package in a `package.json`. It's a **transitive** dependency, pulled in by the AWS SDK.
 6. Try the filters above the list: by severity, by package, by manifest.
+7. Before moving on, start section 3's feature so its pull requests are ready when you get there. Go back to **Settings** → **Advanced Security** and, next to **Dependabot security updates**, click **Enable**. Leave **Grouped security updates** off for now.
 
 ### What you should see
 
@@ -121,20 +122,20 @@ Only a `package.json` with no lockfile in its own folder counts separately. The 
 
 ### Steps
 
-1. Go to **Settings** → **Advanced Security**.
-2. Next to **Dependabot security updates**, click **Enable**. Leave **Grouped security updates** off for now.
-3. Open the **Actions** tab. Dependabot's work shows up as runs named like `npm_and_yarn in /. for mysql2`.
-4. Open the **Pull requests** tab. Some fixes arrive on their own within a few minutes.
-5. Not every alert gets a pull request automatically. For each of these that has none after a few minutes, open its alert and click **Create Dependabot security update**:
+If you skipped section 2, first enable **Dependabot security updates** under **Settings** → **Advanced Security**, leaving **Grouped security updates** off.
+
+1. Open the **Pull requests** tab. Some fixes will already have arrived.
+2. Open the **Actions** tab. Dependabot's work shows up as runs named like `npm_and_yarn in /. for mysql2`.
+3. Not every alert gets a pull request automatically. For each of these that has none after a few minutes, open its alert and click **Create Dependabot security update**:
    - mysql2
    - zod
    - knex
    - luxon
    - actions/download-artifact
-6. Open the **zod** pull request and look at the version. It goes from 3.22.2 to **4.x**, a major upgrade.
-7. Wait for **CI** to pass on each pull request, then merge them **one at a time**: mysql2, knex, zod, luxon, then download-artifact.
-8. After each merge, give Dependabot a minute or two. The remaining npm pull requests now conflict on `yarn.lock`, and Dependabot rebases them itself. Merge the next one when CI is green again.
-9. Go back to the alerts list.
+4. Open the **zod** pull request and look at the version. It goes from 3.22.2 to **4.x**, a major upgrade.
+5. Wait for **CI** to pass on each pull request, then merge them **one at a time**: mysql2, knex, zod, luxon, then download-artifact.
+6. After each merge, give Dependabot a minute or two. The remaining npm pull requests now conflict on `yarn.lock`, and Dependabot rebases them itself. Merge the next one when CI is green again.
+7. Go back to the alerts list.
 
 ### What you should see
 
