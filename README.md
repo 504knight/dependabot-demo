@@ -7,6 +7,8 @@ This is the hands-on repo for an internal walkthrough of GitHub Dependabot: aler
 
 **Following the session or doing it on your own? Start with the [lab guide](LAB.md).**
 
+The slides from the session are in [`slides/Dependabot-Demo.pptx`](slides/Dependabot-Demo.pptx).
+
 ## Get your own copy
 
 1. Click **Use this template** → **Create a new repository**.
